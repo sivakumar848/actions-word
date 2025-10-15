@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Kids Action Words</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Comic Sans MS, sans-serif;
+            background: linear-gradient(135deg, #fef6e4, #e0f7fa);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        canvas {
+            width: 100%;
+            border: 5px solid #fff;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            background: #f0faff;
+        }
+
+        h1 {
+            text-align: center;
+            color: #ff6b6b;
+            margin-bottom: 10px;
+        }
+
+        .word {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #2196f3;
+            text-align: center;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            margin-top: 15px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: #4cafef;
+            color: #fff;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #2196f3;
+        }
+
+        .action-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .action-pill {
+            background: #ffe082;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .action-pill:hover {
+            background: #ffca28;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div>
+            <h1> Learn Action Words</h1>
+            <div class="word" id="word">JUMP</div>
+            <div class="controls">
+                <button id="prev">◀ Prev</button>
+                <button id="play">▶ Play</button>
+                <button id="next">Next ▶</button>
+                <button id="speak">🔊 Speak</button>
+            </div>
+            <div class="action-list" id="actionList"></div>
+        </div>
+        <canvas id="stage" width="400" height="300"></canvas>
+    </div>
+
+    <script>
+        const actions = [
+            { word: "JUMP", type: "jump" },
+            { word: "RUN", type: "run" },
+            { word: "WALK", type: "walk" },
+            { word: "DANCE", type: "dance" },
+            { word: "SIT", type: "sit" },
+            { word: "STAND", type: "stand" },
+            { word: "SWIM", type: "swim" },
+        ];
+
+        let index = 0;
+        const canvas = document.getElementById("stage");
+        const ctx = canvas.getContext("2d");
+        const wordEl = document.getElementById("word");
+        let animationFrame;
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Backgrounds
+        function drawBackground(type) {
+            ctx.fillStyle = "#cceeff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.beginPath();
+            ctx.arc(50, 50, 30, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffeb3b";
+            ctx.fill();
+
+            if (["jump", "run", "walk"].includes(type)) {
+                ctx.fillStyle = "#81c784";
+                ctx.fillRect(0, 250, canvas.width, 50);
+            }
+            if (["dance", "stand"].includes(type)) {
+                ctx.fillStyle = "#795548";
+                ctx.fillRect(0, 250, canvas.width, 50);
+                ctx.fillStyle = "#ff4081";
+                ctx.fillRect(0, 0, canvas.width, 40);
+            }
+            if (type === "sit") {
+                ctx.fillStyle = "#81c784";
+                ctx.fillRect(0, 250, canvas.width, 50);
+                ctx.fillStyle = "#8d6e63";
+                ctx.fillRect(170, 220, 60, 10);
+                ctx.fillRect(170, 180, 10, 40);
+                ctx.fillRect(220, 180, 10, 40);
+            }
+            if (type === "swim") {
+                ctx.fillStyle = "#4fc3f7";
+                ctx.fillRect(0, 200, canvas.width, 100);
+            }
+        }
+
+        // Stick figure
+        function drawStick(x, y, face = "🙂", armSwing = 0, legSwing = 0) {
+            ctx.beginPath();
+            ctx.arc(x, y - 40, 15, 0, Math.PI * 2);
+            ctx.fillStyle = "#fff";
+            ctx.fill();
+            ctx.stroke();
+            ctx.font = "14px serif";
+            ctx.fillStyle = "#333";
+            ctx.textAlign = "center";
+            ctx.fillText(face, x, y - 35);
+            ctx.beginPath();
+            ctx.moveTo(x, y - 25);
+            ctx.lineTo(x, y + 25);
+            ctx.moveTo(x, y - 15);
+            ctx.lineTo(x - 20, y - 15 + armSwing);
+            ctx.moveTo(x, y - 15);
+            ctx.lineTo(x + 20, y - 15 - armSwing);
+            ctx.moveTo(x, y + 25);
+            ctx.lineTo(x - 15, y + 50 + legSwing);
+            ctx.moveTo(x, y + 25);
+            ctx.lineTo(x + 15, y + 50 - legSwing);
+            ctx.stroke();
+        }
+
+        // Animations
+        function animateAction(type, startTime) {
+            const now = Date.now();
+            const t = (now - startTime) / 300;
+            clearCanvas();
+            drawBackground(type);
+
+            switch (type) {
+                case "jump":
+                    drawStick(200, 180 - Math.abs(Math.sin(t)) * 40, "😄");
+                    break;
+                case "run":
+                    drawStick(200 + (t * 5 % 200), 200, "💨", Math.sin(t * 4) * 10, Math.cos(t * 4) * 10);
+                    break;
+                case "walk":
+                    drawStick(200 + (t * 2 % 200), 200, "🙂", Math.sin(t * 2) * 5, Math.cos(t * 2) * 5);
+                    break;
+                case "dance":
+                    drawStick(200, 200, "🕺", Math.sin(t * 3) * 15, Math.cos(t * 3) * 15);
+                    break;
+                case "sit":
+                    drawStick(200, 230, "😌");
+                    break;
+                case "stand":
+                    drawStick(200, 200, "🙂");
+                    break;
+                case "swim":
+                    drawStick(200 + Math.sin(t) * 30, 220, "🏊", Math.cos(t * 3) * 10, Math.sin(t * 3) * 10);
+                    break;
+            }
+
+            animationFrame = requestAnimationFrame(() => animateAction(type, startTime));
+        }
+
+        function updateWord() {
+            cancelAnimationFrame(animationFrame);
+            const current = actions[index];
+            wordEl.textContent = current.word;
+            animateAction(current.type, Date.now());
+        }
+
+        document.getElementById("prev").onclick = () => {
+            index = (index - 1 + actions.length) % actions.length;
+            updateWord();
+        };
+        document.getElementById("next").onclick = () => {
+            index = (index + 1) % actions.length;
+            updateWord();
+        };
+        document.getElementById("play").onclick = () => {
+            updateWord();
+        };
+        document.getElementById("speak").onclick = () => {
+            const utter = new SpeechSynthesisUtterance(actions[index].word);
+            speechSynthesis.speak(utter);
+        };
+
+        const listEl = document.getElementById("actionList");
+        actions.forEach((a, i) => {
+            const pill = document.createElement("div");
+            pill.textContent = a.word;
+            pill.className = "action-pill";
+            pill.onclick = () => {
+                index = i;
+                updateWord();
+            };
+            listEl.appendChild(pill);
+        });
+
+        updateWord();
+    </script>
+</body>
+
+</html>
+
+
+
+
